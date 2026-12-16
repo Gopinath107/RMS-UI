@@ -106,9 +106,16 @@ const toRoleSlug = (value) => {
   return value.toString().trim().toLowerCase().replace(/\s+/g, '-');
 };
 
-export default function LoginPage({ onLogin }) {
+export default function LoginPage({
+  onLogin,
+  initialError = '',
+  ssoRoleOptions = null,
+  onSsoRoleSelect,
+  returnToRisPortalUrl = 'http://localhost:3005/',
+}) {
   const navigate = useNavigate();
   const [activeRole, setActiveRole] = useState('');
+  const [selectedSsoRole, setSelectedSsoRole] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -118,6 +125,17 @@ export default function LoginPage({ onLogin }) {
   const [usersData, setUsersData] = useState([]); // Store original users data
 
   useEffect(() => {
+    if (initialError) setErrorMessage(initialError);
+  }, [initialError]);
+
+  useEffect(() => {
+    if (Array.isArray(ssoRoleOptions)) {
+      setSelectedSsoRole(ssoRoleOptions[0]?.key || '');
+    }
+  }, [ssoRoleOptions]);
+
+  useEffect(() => {
+    if (Array.isArray(ssoRoleOptions)) return;
     const fetchRoles = async () => {
       try {
         const response = await UserManagementService.fetchUserList();
@@ -237,7 +255,7 @@ export default function LoginPage({ onLogin }) {
       }
     };
     fetchRoles();
-  }, []);
+  }, [ssoRoleOptions]);
 
   const currentRoleConfig = roleConfigs.find(config => config.id === activeRole) || roleConfigs[0];
 
@@ -324,6 +342,102 @@ export default function LoginPage({ onLogin }) {
       });
     }
   };
+
+  if (Array.isArray(ssoRoleOptions)) {
+    const formatRoleLabel = (name = '') =>
+      name
+        .replace(/[-_]+/g, ' ')
+        .replace(/\b\w/g, (ch) => ch.toUpperCase());
+
+    return (
+      <main style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg, #f8fafc 0%, #eff6ff 50%, #eef2ff 100%)', padding: '12px 16px' }}>
+        <Card style={{ width: '100%', maxWidth: 500, margin: '0 auto', borderRadius: 14, border: '1px solid #e2e8f0', boxShadow: '0 20px 40px -12px rgba(15, 23, 42, 0.12)', background: '#ffffff', overflow: 'hidden' }}>
+          <CardHeader style={{ textAlign: 'center', padding: '16px 20px 12px', borderBottom: '1px solid #f1f5f9' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', margin: '0 auto 6px', padding: '3px 10px', borderRadius: 999, background: '#eff6ff', color: '#1d4ed8', fontSize: 11, fontWeight: 600 }}>
+              RIS Portal SSO
+            </div>
+            <CardTitle style={{ fontSize: 19, fontWeight: 700, color: '#0f172a', margin: 0 }}>Choose your RMS role</CardTitle>
+            <p style={{ fontSize: 12.5, color: '#64748b', margin: '4px 0 0' }}>
+              You are signed in through RIS Portal. Select an authorized workspace role to continue.
+            </p>
+          </CardHeader>
+          <CardContent style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {ssoRoleOptions.length > 0 ? (
+              <>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }} role="radiogroup" aria-label="RMS role">
+                  {ssoRoleOptions.map((role) => {
+                    const active = selectedSsoRole === role.key;
+                    return (
+                      <button
+                        key={role.key}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => setSelectedSsoRole(role.key)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 8,
+                          padding: '9px 12px',
+                          borderRadius: 10,
+                          border: active ? '1.5px solid #2563eb' : '1px solid #e2e8f0',
+                          background: active ? '#eff6ff' : '#ffffff',
+                          boxShadow: active ? '0 0 0 2px rgba(37, 99, 235, 0.12)' : 'none',
+                          textAlign: 'left',
+                          cursor: 'pointer',
+                          transition: 'all 0.15s ease',
+                        }}
+                      >
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: 13, fontWeight: 600, color: active ? '#1e3a8a' : '#1e293b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {formatRoleLabel(role.roleName)}
+                          </div>
+                          <div style={{ fontSize: 11, color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: 1 }}>
+                            {role.roleName}
+                          </div>
+                        </div>
+                        <span
+                          style={{
+                            width: 15,
+                            height: 15,
+                            borderRadius: '50%',
+                            flexShrink: 0,
+                            border: active ? '5px solid #2563eb' : '1.5px solid #cbd5e1',
+                            background: '#ffffff',
+                            boxSizing: 'border-box',
+                          }}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+                <Button
+                  type="button"
+                  style={{ width: '100%', height: 38, borderRadius: 10, background: '#2563eb', color: '#ffffff', fontWeight: 600, fontSize: 13.5, border: 'none', cursor: 'pointer' }}
+                  disabled={!selectedSsoRole}
+                  onClick={() => onSsoRoleSelect?.(selectedSsoRole)}
+                >
+                  Continue to RMS
+                </Button>
+              </>
+            ) : (
+              <p className="text-sm text-red-700" role="alert">
+                {initialError || errorMessage || 'No RMS role is available for this account.'}
+                {' '}Return to RIS Portal and select Open RMS again.
+              </p>
+            )}
+            <a
+              href={returnToRisPortalUrl}
+              className="block w-full rounded-md border border-blue-200 px-4 py-2 text-center text-sm font-semibold text-blue-700 hover:bg-blue-50"
+            >
+              Return to RIS Portal
+            </a>
+          </CardContent>
+        </Card>
+      </main>
+    );
+  }
 
   if (roleConfigs.length === 0) {
     return <div className="min-h-screen flex items-center justify-center">Loading roles...</div>;

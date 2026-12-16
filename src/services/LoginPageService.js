@@ -34,6 +34,12 @@ export const loginUser = async (email, password, roleId = null) => {
   }
 };
 
+export const exchangeRmsLaunch = async (code) => {
+  const api = axios.create({ baseURL: APIConfigurations.rootURL });
+  const response = await api.post('/auth/sso/exchange', { code }, APIConfigurations.getConfig());
+  return response.data;
+};
+
 export const sendOtp = async (email) => {
   try {
     const api = axios.create({ baseURL: APIConfigurations.rootURL });
