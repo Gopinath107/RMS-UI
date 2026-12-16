@@ -164,11 +164,6 @@ export default function PMODashboard({ setCurrentPage = () => {} }) {
     fetchOpportunityRequests();
   }, []);
 
-  useEffect(() => {
-    const interval = setInterval(fetchRequests, 5000);
-    return () => clearInterval(interval);
-  }, []);
-
   const filterRequests = (reqs) => {
     let filtered = reqs;
     if (searchTerm) {
